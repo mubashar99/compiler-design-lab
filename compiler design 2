@@ -1,0 +1,56 @@
+import re
+
+# Define token specifications
+TOKEN_SPECIFICATION = [
+    ('NUMBER',   r'\d+(\.\d*)?'),      # Integer or decimal number
+    ('ASSIGN',   r'='),                # Assignment operator
+    ('END',      r';'),                # Statement terminator
+    ('ID',       r'[A-Za-z_]\w*'),     # Identifiers
+    ('OP',       r'[+\-*/]'),          # Arithmetic operators
+    ('LPAREN',   r'\('),               # Left Parenthesis
+    ('RPAREN',   r'\)'),               # Right Parenthesis
+    ('SKIP',     r'[ \t]+'),           # Skip spaces and tabs
+    ('NEWLINE',  r'\n'),               # Line endings
+    ('MISMATCH', r'.'),                # Any other character
+]
+
+# Keywords
+KEYWORDS = {'if', 'else', 'while', 'for', 'int', 'float', 'return'}
+
+# Build the regex pattern
+tok_regex = '|'.join(f'(?P<{name}>{pattern})' for name, pattern in TOKEN_SPECIFICATION)
+
+def lexical_analyzer(code):
+    tokens = []
+    for mo in re.finditer(tok_regex, code):
+        kind = mo.lastgroup
+        value = mo.group()
+
+        if kind == 'NUMBER':
+            value = float(value) if '.' in value else int(value)
+
+        elif kind == 'ID' and value in KEYWORDS:
+            kind = value.upper()
+
+        elif kind == 'SKIP' or kind == 'NEWLINE':
+            continue
+
+        elif kind == 'MISMATCH':
+            raise RuntimeError(f'Unexpected character: {value}')
+
+        tokens.append((kind, value))
+
+    return tokens
+
+
+# Example usage
+if __name__ == "__main__":
+    code = """
+    int x = 10;
+    float y = x + 20;
+    """
+
+    result = lexical_analyzer(code)
+
+    for token in result:
+        print(token)
